@@ -57,6 +57,14 @@ typedef struct {
     // ---- appended additively (older positional initializers zero-fill) ----
     const PadModeDef* modes; int mode_count;       // custom mode list (NULL => legacy PSX set)
     int  has_pad_binds;                            // rebind page adds a GAMEPAD bind column
+    // The console's RUNTIME maps a standard SDL gamepad itself, on a fixed
+    // layout this launcher does not own and cannot edit (gbarecomp drops SDL's
+    // A/B/dpad/shoulder vocabulary straight onto the ten GBA inputs). So
+    // has_pad_binds stays 0 — there is no pad bind to write — but the rebind
+    // page must SAY that a pad already works. Without it the page reads as
+    // "your controller needs a keyboard scancode", which is an impossible
+    // instruction on a handheld with no keyboard (Steam Deck in Gaming Mode).
+    int  pad_automapped;
 } ControllerSpec;
 
 // ---- Save module --------------------------------------------------------------

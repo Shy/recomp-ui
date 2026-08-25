@@ -18,6 +18,9 @@ extern "C" {
  *     #endif
  */
 #define RECOMP_RUNTIME_UI_HAS_TEXT 1
+/* recomp_runtime_ui_commit_focused_text/_cancel_focused_text exist (gamepad
+ * accept/back for a focused TEXT editor). Same guard discipline as above. */
+#define RECOMP_RUNTIME_UI_HAS_TEXT_EDIT_CONTROL 1
 #define RECOMP_RUNTIME_UI_HAS_PRESENTATION_FLAGS 1
 
 typedef struct RecompRuntimeUi RecompRuntimeUi;
@@ -211,6 +214,22 @@ int recomp_runtime_ui_handle_input(RecompRuntimeUi *ui,
  * entering characters. The keys should still be withheld from the game.
  */
 int recomp_runtime_ui_wants_text_input(const RecompRuntimeUi *ui);
+
+/*
+ * Accept / abandon the focused TEXT edit from outside the keyboard.
+ *
+ * The editor's own keys are Return and Escape, which is fine at a desk and
+ * useless on a handheld running in a console session (a Steam Deck in Gaming
+ * Mode has no keyboard): a player who opens the editor with the gamepad would
+ * otherwise be unable to either save or back out. A host with a gamepad maps
+ * its accept/back buttons to these while wants_text_input() is set.
+ *
+ * commit returns non-zero when the value was accepted (same contract as the
+ * set_text callback); a rejected value keeps the editor open. Both are no-ops
+ * unless a TEXT row is actually being edited.
+ */
+int recomp_runtime_ui_commit_focused_text(RecompRuntimeUi *ui);
+void recomp_runtime_ui_cancel_focused_text(RecompRuntimeUi *ui);
 
 /*
  * Composites the menu over a little-endian SDL_PIXELFORMAT_ARGB8888/BGRA frame.

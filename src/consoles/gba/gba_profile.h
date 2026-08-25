@@ -80,6 +80,16 @@ static const SystemProfile kSystemProfileGba = {
         kGbaPadButtons, LNG_GBA_PAD_BUTTON_COUNT,
         "pad_gba.tga", NULL, NULL,     // handheld art; no analog/digital pair
         /* max_players */ 1, /* has_pad_mode */ 0, /* link netplay is lobby-only */
+        /* binds_per_input */ 0,       // 0 reads as 1: one scancode per input
+        /* modes */ NULL, /* mode_count */ 0,
+        // No GAMEPAD bind column: the gbarecomp runtime owns no pad bind table
+        // to write into — it maps SDL's standard vocabulary directly onto the
+        // ten GBA inputs (host_window.cpp), so a pad is usable the moment it is
+        // plugged in and there is nothing here to edit. pad_automapped makes the
+        // rebind page say that instead of leaving a handheld player (Steam Deck
+        // in Gaming Mode, no keyboard) staring at "press a key".
+        /* has_pad_binds */ 0,
+        /* pad_automapped */ 1,
     },
     // One battery save per cartridge: the runtime presents EEPROM/flash/SRAM
     // uniformly as a single .sav next to the ROM (or game.toml [save].path).

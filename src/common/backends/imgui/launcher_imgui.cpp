@@ -3169,6 +3169,12 @@ void draw_hotkeys_controls(LauncherModel* m, const LauncherTheme& th) {
         }
         ImGui::EndTable();
     }
+    // Same escape hatch as the rebind chips, said out loud for the same reason:
+    // a hotkey capture also swallows the whole keyboard, and a player on a pad
+    // has no way to guess that B backs out unless we tell them.
+    if (m->hk_capturing)
+        ImGui::TextColored(col(th.warn),
+                           "Listening... (Esc or gamepad B cancels)");
 }
 void panel_hotkeys_draw(LauncherModel* m, const LauncherTheme* th) {
     if (begin_panel("hotkeys", 0)) draw_hotkeys_controls(m, *th);
@@ -3988,6 +3994,19 @@ void draw_controller_config_view(LauncherModel* m, const LauncherTheme& th) {
         else              ImGui::Text("KEYBOARD BINDINGS - PLAYER %d", p + 1);
         ImGui::PopStyleColor(); ImGui::Spacing();
 
+        // Consoles whose runtime auto-maps a standard pad (ControllerSpec.
+        // pad_automapped; GBA) have no pad bind to offer, so the chips below are
+        // keyboard-only and honest — but silence about the pad is not. A player
+        // on a handheld with no keyboard needs to be told their controller
+        // already works, otherwise the only visible instruction on the page is
+        // one they cannot follow.
+        if (spec.pad_automapped && !has_pad) {
+            ImGui::TextColored(col(th.text_muted),
+                "A connected controller is mapped automatically - nothing to bind. "
+                "The keys below are the KEYBOARD layout.");
+            ImGui::Spacing();
+        }
+
         // Rows shown follow the player's ACTIVE pad mode (Genesis 3-Button hides
         // X/Y/Z/Mode); non-mode systems get their full button_count.
         const int nbtn = launcher_model_active_button_count(m, p);
@@ -4085,7 +4104,12 @@ void draw_controller_config_view(LauncherModel* m, const LauncherTheme& th) {
             else
                 launcher_binds_reset_player(m, m->cfg_player + 1);
         }
-        if (m->capturing) ImGui::TextColored(col(th.warn), "Listening... (Esc cancels)");
+        // Name BOTH ways out. A hidden binding is no escape hatch on a handheld
+        // with no keyboard, so the gamepad cancel is advertised here rather than
+        // left to be discovered.
+        if (m->capturing)
+            ImGui::TextColored(col(th.warn),
+                               "Listening... (Esc or gamepad B cancels)");
         } // !is_psx
     } end_panel();
 
@@ -8668,6 +8692,34 @@ bool try_capture(LauncherModel* m, const SDL_Event& ev) {
         launcher_model_cancel_hk_capture(m);
         launcher_model_cancel_camera_capture(m);
         return true;
+    }
+
+    // GAMEPAD cancel, for a session with no keyboard to press Esc on. A handheld
+    // in a console-like session (Steam Deck in Gaming Mode) has neither an Esc
+    // key nor any keyboard at all, and the capture paths below swallow every
+    // non-key event -- so with Esc as the only exit, entering capture there is a
+    // dead end the player cannot leave. ImGui's nav-cancel button (B / east) is
+    // the natural mapping since gamepad nav is what got them into the chip in
+    // the first place; Back is accepted too because it is the "get me out"
+    // button on most pads. Cancels the same three captures the Esc handler
+    // above does, so the two exits stay equivalent.
+    //
+    // Deliberately NOT applied to the PAD-capture paths below: there every
+    // gamepad button is a bindable VALUE, so reserving B would make B
+    // unbindable on Genesis/PSX -- and those paths are not dead ends anyway,
+    // since any button press ends the capture.
+    if (ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN &&
+        !(m->capturing &&
+          (m->capture_pad ||
+           launcher_binds_wants_pad_capture(m, m->cfg_player + 1)))) {
+        const int cancel_btn = (int)LNG_EVGBTN(ev);
+        if (cancel_btn == SDL_GAMEPAD_BUTTON_EAST ||
+            cancel_btn == SDL_GAMEPAD_BUTTON_BACK) {
+            launcher_model_cancel_capture(m);
+            launcher_model_cancel_hk_capture(m);
+            launcher_model_cancel_camera_capture(m);
+            return true;
+        }
     }
 
     if (m->camera_capturing) {

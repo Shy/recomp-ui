@@ -199,6 +199,24 @@ int recomp_runtime_ui_wants_text_input(const RecompRuntimeUi *ui) {
     return (ui && ui->open && ui->editing_text) ? 1 : 0;
 }
 
+/* The edit buffer is written in place by the presentation backend's field, so
+ * "commit what is in the editor right now" is just commit_text of that buffer —
+ * no second copy of the in-progress value to keep in sync. */
+int recomp_runtime_ui_commit_focused_text(RecompRuntimeUi *ui) {
+    const RecompRuntimeUiItem *item;
+    if (!recomp_runtime_ui_wants_text_input(ui)) return 0;
+    item = recomp_runtime_ui_section_item(ui, ui->section_index, ui->row_index);
+    if (!item || item->type != RECOMP_RUNTIME_UI_TEXT) return 0;
+    if (!recomp_runtime_ui_commit_text(ui, item, ui->edit_buffer)) return 0;
+    ui->editing_text = 0;
+    return 1;
+}
+
+void recomp_runtime_ui_cancel_focused_text(RecompRuntimeUi *ui) {
+    if (!recomp_runtime_ui_wants_text_input(ui)) return;
+    ui->editing_text = 0;
+}
+
 void recomp_runtime_ui_enter_section(RecompRuntimeUi *ui, size_t section) {
     if (!ui || section >= ui->section_count) return;
     ui->section_index = section;

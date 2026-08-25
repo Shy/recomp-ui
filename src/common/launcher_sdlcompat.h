@@ -54,6 +54,17 @@
 #define LNG_EVJAXISVAL(ev)  ((ev).jaxis.value)
 #define LNG_EVJAXISWHICH(ev) ((ev).jaxis.which)
 
+// gamepad button enum values. SDL3 renamed the face buttons by POSITION, so
+// SOUTH/EAST/WEST/NORTH are SDL2's A/B/X/Y on a standard-layout pad. Only the
+// handful the launcher names symbolically are mapped here (the capture paths
+// compare raw ints for everything else).
+#define SDL_GAMEPAD_BUTTON_SOUTH  SDL_CONTROLLER_BUTTON_A
+#define SDL_GAMEPAD_BUTTON_EAST   SDL_CONTROLLER_BUTTON_B
+#define SDL_GAMEPAD_BUTTON_WEST   SDL_CONTROLLER_BUTTON_X
+#define SDL_GAMEPAD_BUTTON_NORTH  SDL_CONTROLLER_BUTTON_Y
+#define SDL_GAMEPAD_BUTTON_BACK   SDL_CONTROLLER_BUTTON_BACK
+#define SDL_GAMEPAD_BUTTON_START  SDL_CONTROLLER_BUTTON_START
+
 // button->name lookup
 #define SDL_GetGamepadStringForButton(b)  SDL_GameControllerGetStringForButton((SDL_GameControllerButton)(b))
 // axis->name lookup

@@ -350,7 +350,19 @@ extern "C" void recomp_runtime_ui_render_imgui(RecompRuntimeUi *ui) {
         }
 
         ImGui::Separator();
-        if (touch_friendly) {
+        if (ui->editing_text) {
+            // A text edit re-purposes every key, so the footer must stop
+            // advertising navigation and name the two keys that end the edit —
+            // plus the host's accept/back buttons, which reach the same two
+            // paths through recomp_runtime_ui_commit/cancel_focused_text(). On a
+            // handheld with no keyboard those buttons are the ONLY way out.
+            // Phrased by ROLE rather than through accept_label/back_label: those
+            // name buttons for a "<btn> Select" column and read as nonsense in a
+            // sentence when a host leaves them unset.
+            ImGui::TextDisabled(
+                "Editing - Enter saves, Esc cancels "
+                "(or the accept / back buttons on a gamepad)");
+        } else if (touch_friendly) {
             ImGui::TextDisabled("Tap a section or setting");
         } else {
             const char *accept = ui->config.accept_label
